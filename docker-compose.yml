@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: presenta-postgres
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: presenta_user
+      POSTGRES_PASSWORD: presenta_password
+      POSTGRES_DB: presenta_db
+    volumes:
+      - presenta_pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: presenta-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - presenta_redis_data:/data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: presenta-api
+    ports:
+      - '3001:3001'
+    environment:
+      - DATABASE_URL=postgresql://presenta_user:presenta_password@postgres:5432/presenta_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PORT=3001
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: presenta-web
+    ports:
+      - '3000:3000'
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+      - PORT=3000
+    env_file:
+      - apps/web/.env.local
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  presenta_pg_data:
+  presenta_redis_data:

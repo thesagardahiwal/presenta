@@ -1,0 +1,9 @@
+node_modules
+.next
+dist
+.turbo
+apps/*/node_modules
+apps/*/.next
+apps/*/dist
+packages/*/node_modules
+packages/*/dist

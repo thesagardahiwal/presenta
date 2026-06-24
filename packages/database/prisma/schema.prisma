@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  clerkId       String         @unique
+  email         String         @unique
+  name          String?
+  presentations Presentation[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Presentation {
+  id               String             @id @default(uuid())
+  userId           String
+  user             User               @relation(fields: [userId], references: [id])
+  title            String
+  topic            String?
+  audience         String?
+  purpose          String?
+  presentationType String?
+  status           PresentationStatus @default(DRAFT)
+  slides           Slide[]
+  theme            String?
+  score            Int?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+enum PresentationStatus {
+  DRAFT
+  GENERATING
+  COMPLETED
+  FAILED
+}
+
+enum SlideStatus {
+  DRAFT
+  GENERATING
+  COMPLETED
+  FAILED
+}
+
+model Slide {
+  id             String       @id @default(uuid())
+  presentationId String
+  presentation   Presentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  order          Int
+  title          String
+  type           String?      // e.g., TITLE, CONTENT, TWO_COLUMN, IMAGE
+  status         SlideStatus  @default(DRAFT)
+  content        Json         // Flexible structured content from Writer Agent
+  notes          String?      // From Speaker Notes Agent
+  layout         String?      // From Designer Agent
+  visuals        Json?        // References to images/diagrams
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
